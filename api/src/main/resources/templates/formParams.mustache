@@ -1,0 +1,2 @@
+{{! Add @PartType annotation to form parameters if contentType is specified to aid deserialization }}
+{{#isFormParam}}@FormParam(value = "{{baseName}}"){{^isFile}}{{#contentType}} @org.jboss.resteasy.reactive.PartType("{{contentType}}"){{/contentType}}{{/isFile}} {{{dataType}}} {{paramName}}{{/isFormParam}}

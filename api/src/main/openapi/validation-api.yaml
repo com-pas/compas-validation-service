@@ -1,0 +1,498 @@
+openapi: 3.0.3
+info:
+  title: COMPAS Validation Service API
+  description: |
+    API for validating SCL (Substation Configuration Description) XML resources and
+    validation rule syntax. Rules declare their type; currently only XPATH is supported.
+
+    Version 2.0.0 adds /api/scl-resources/validation with a typed rules array and
+    /api/validation-rules/validation for document-independent syntax checks.
+    The existing /api/v1/validate endpoint, its legacy request formats, and its
+    implementation behavior are retained unchanged for backwards compatibility.
+    Typed rules and the new error semantics apply only to the new endpoints.
+  version: 2.0.0
+  contact:
+    name: LF Energy COMPAS
+    url: https://github.com/com-pas/compas-validation-service
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://api.compas.lfenergy.org
+    description: Production server
+
+tags:
+  - name: Validation
+    description: Operations for validating SCL resources and validation rule syntax
+
+paths:
+  /api/v1/validate:
+    post:
+      tags:
+        - Validation
+      summary: Validate SCL resource (Multipart Upload)
+      description: |
+        Validates an XML SCL resource by streaming files via multipart/form-data.
+        This endpoint is optimized for large SCD/SCL files and supports XPath validation.
+
+        **Benefits:**
+        - Efficient streaming for large XML files
+        - No need to encode files in JSON
+        - Supports file uploads directly from disk
+        - Better memory utilization
+      operationId: validateSclUpload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - sclFile
+              properties:
+                sclFile:
+                  type: string
+                  format: binary
+                  description: The SCL/SCD XML file to validate
+                sclFileExtension:
+                  type: string
+                  enum:
+                    - ICD
+                    - SCD
+                    - SSD
+                    - CID
+                    - IID
+                    - SED
+                  description: |
+                    Type of SCL file to validate.
+                rulesFile:
+                  type: string
+                  format: binary
+                  description: |
+                    Validation rules as a file upload (in XPath format).
+                rulesJson:
+                  type: string
+                  description: |
+                    Array of validation rules as a stringified json.
+                    For XPath: e.g. "[{"context":"/","assert":"count(//*[local-name()=\"Substation\"]) = 2"}]".
+                    Optional — mutually exclusive with 'rulesFile'.
+                  example: "//Substation[@name='']"
+            encoding:
+              sclFile:
+                contentType: application/xml, text/xml
+              rulesFile:
+                contentType: text/plain, application/octet-stream
+      responses:
+        '200':
+          description: Validation completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+              examples:
+                validDocument:
+                  summary: Valid SCL file
+                  value:
+                    valid: true
+                    errors: []
+        '400':
+          description: Bad request - Invalid input or missing files
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Invalid multipart request"
+                details: "sclFile is required"
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "File too large"
+                details: "Maximum file size is 50MB"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Validation processing failed"
+                details: "Unable to parse XML content"
+
+  /api/scl-resources/validation:
+    post:
+      tags:
+        - Validation
+      summary: Validate an SCL resource using typed rules
+      description: |
+        Validates an uploaded XML SCL resource using a nonempty list of typed rules.
+        The rules part is an application/json array of DTOs, not a stringified
+        JSON value or a rules file. Currently only XPATH rules are supported.
+
+        All rule contexts and assertions must compile before any rule is evaluated.
+        Invalid rule syntax returns 400 with ruleErrors; no partial document
+        validation result is returned. Malformed XML also returns 400.
+        A well-formed document that fails valid rules returns 200 with valid: false.
+        Unexpected processing failures return 500.
+      operationId: validateSclResource
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - sclFile
+                - rules
+              properties:
+                sclFile:
+                  type: string
+                  format: binary
+                  description: The SCL/SCD XML file to validate
+                sclFileExtension:
+                  type: string
+                  enum:
+                    - ICD
+                    - SCD
+                    - SSD
+                    - CID
+                    - IID
+                    - SED
+                  description: |
+                    Type of SCL file to validate.
+                rules:
+                  $ref: '#/components/schemas/ValidationRules'
+            encoding:
+              sclFile:
+                contentType: application/xml, text/xml
+              rules:
+                contentType: application/json
+      responses:
+        '200':
+          description: Validation completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+              examples:
+                validDocument:
+                  summary: Valid SCL file
+                  value:
+                    valid: true
+                    errors: []
+        '400':
+          description: |
+            Invalid request structure, missing file, malformed XML, unsupported rule
+            type, or invalid rule syntax. Rule compilation failures include all
+            syntax diagnostics in ruleErrors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missingFile:
+                  value:
+                    message: "Invalid multipart request"
+                    details: "sclFile is required"
+                invalidRule:
+                  value:
+                    message: "Invalid validation rules"
+                    ruleErrors:
+                      - ruleIndex: 0
+                        field: assert
+                        code: INVALID_XPATH
+                        message: "Expected an expression after '='."
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "File too large"
+                details: "Maximum file size is 50MB"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Validation processing failed"
+                details: "Unexpected failure during validation"
+
+  /api/validation-rules/validation:
+    post:
+      tags:
+        - Validation
+      summary: Validate rule syntax without an SCL resource
+      description: |
+        Checks a nonempty list of typed rules without uploading or evaluating an
+        SCL resource. Currently only XPATH rules are supported.
+
+        Compiles both context and assert for every XPath rule using the same
+        compiler configuration as SCL resource validation. Reports all syntax
+        errors, including errors in both fields of the same rule.
+        The assert field is an XPath expression, not a regular expression.
+
+        A structurally valid request returns 200 even when rule syntax is invalid.
+        Missing or blank fields, an empty list, and unsupported types return 400.
+        Successful compilation does not guarantee matching context nodes,
+        successful runtime evaluation, or a passing assertion against a document.
+      operationId: validateValidationRules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleValidationRequest'
+            example:
+              rules:
+                - type: XPATH
+                  context: "/"
+                  assert: "count(//*[local-name()=\"Substation\"]) = 2"
+      responses:
+        '200':
+          description: |
+            Syntax check completed. valid is true if and only if errors is empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleValidationResponse'
+              examples:
+                validRules:
+                  value:
+                    valid: true
+                    errors: []
+                invalidRules:
+                  value:
+                    valid: false
+                    errors:
+                      - ruleIndex: 0
+                        field: assert
+                        code: INVALID_XPATH
+                        message: "Expected an expression after '='."
+        '400':
+          description: |
+            Invalid JSON or request structure, missing or blank required fields,
+            empty rules list, or unsupported rule type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Invalid validation request"
+                details: "rules must contain at least one rule"
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Payload too large"
+                details: "Request exceeds the configured size limit"
+        '500':
+          description: Unexpected processing failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: "Rule validation processing failed"
+                details: "Unexpected failure during rule compilation"
+
+components:
+  schemas:
+    ValidationResponse:
+      type: object
+      required:
+        - valid
+        - errors
+      properties:
+        valid:
+          type: boolean
+          description: Whether the SCL resource passed all validation rules
+          example: true
+        errors:
+          type: array
+          description: List of validation errors (empty if valid is true)
+          items:
+            $ref: '#/components/schemas/ValidationError'
+    ValidationError:
+      type: object
+      required:
+        - ruleName
+        - message
+      properties:
+        ruleName:
+          type: string
+          description: The name/identifier of the validation rule that failed
+          example: "SubstationNameRequired"
+        message:
+          type: string
+          description: Human-readable description of the validation error
+          example: "Substation must have a name attribute"
+        xpath:
+          type: string
+          description: XPath location of the error in the XML document
+          example: "/SCL/Substation[1]"
+        severity:
+          type: string
+          description: Severity level of the validation error
+          enum:
+            - ERROR
+            - WARNING
+            - INFO
+          example: "ERROR"
+        lineNumber:
+          type: integer
+          description: Line number of the error in the XML document
+          example: 42
+    XpathRule:
+      type: object
+      required:
+        - context
+        - assert
+      properties:
+        context:
+          type: string
+          description: The nodes in the XML document to which the validation rule applies
+          example: "/"
+        assert:
+          type: string
+          description: The XPath expression that defines the validation rule
+          example: "count(//*[local-name()=\"Substation\"]) = 2"
+    ValidationRules:
+      type: array
+      minItems: 1
+      description: |
+        Typed validation rules, supplied as a JSON array in this part.
+        The legacy rulesJson and rulesFile parts are not supported.
+      items:
+        $ref: '#/components/schemas/ValidationRule'
+      example:
+        - type: XPATH
+          context: "/"
+          assert: "count(//*[local-name()=\"Substation\"]) = 2"
+    ValidationRule:
+      description: |
+        A typed validation rule. Only XPathRule is currently supported.
+        Future rule languages such as OCL can add schemas and discriminator mappings;
+        OCL is not currently an accepted type.
+      oneOf:
+        - $ref: '#/components/schemas/XPathRule'
+      discriminator:
+        propertyName: type
+        mapping:
+          XPATH: '#/components/schemas/XPathRule'
+    XPathRule:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - context
+        - assert
+      properties:
+        type:
+          type: string
+          enum:
+            - XPATH
+          description: Rule language; currently only XPATH is supported
+          example: XPATH
+        context:
+          type: string
+          minLength: 1
+          description: XPath expression selecting the nodes to which the rule applies
+          example: "/"
+        assert:
+          type: string
+          minLength: 1
+          description: |
+            XPath expression evaluated for its effective boolean value for each
+            context node. This is not a regular expression.
+          example: "count(//*[local-name()=\"Substation\"]) = 2"
+    RuleValidationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - rules
+      properties:
+        rules:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ValidationRule'
+    RuleValidationResponse:
+      type: object
+      required:
+        - valid
+        - errors
+      properties:
+        valid:
+          type: boolean
+          description: True if and only if all rule fields compile and errors is empty
+          example: true
+        errors:
+          type: array
+          description: All rule syntax diagnostics; empty when valid is true
+          items:
+            $ref: '#/components/schemas/RuleValidationError'
+    RuleValidationError:
+      type: object
+      required:
+        - ruleIndex
+        - field
+        - code
+        - message
+      properties:
+        ruleIndex:
+          type: integer
+          minimum: 0
+          description: Zero-based index of the rule in the submitted rules array
+          example: 0
+        field:
+          type: string
+          enum:
+            - context
+            - assert
+          description: Rule field that failed compilation
+          example: assert
+        code:
+          type: string
+          enum:
+            - INVALID_XPATH
+          description: Machine-readable syntax error code
+          example: INVALID_XPATH
+        message:
+          type: string
+          description: Human-readable compiler diagnostic; exact wording may vary
+          example: "Expected an expression after '='."
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Error message
+          example: "Invalid request"
+        details:
+          type: string
+          description: Detailed error information
+          example: "sclFile is required"
+        ruleErrors:
+          type: array
+          minItems: 1
+          description: |
+            Present when SCL resource validation rejects invalid rule syntax.
+            Contains all rule compilation diagnostics in the same format as the
+            rule syntax validation endpoint. Omitted for other error causes.
+          items:
+            $ref: '#/components/schemas/RuleValidationError'
