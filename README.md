@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 BearingPoint GmbH
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # CoMPAS Validation Service
 
 Service to validate SCL XML files (ICD, SCD, SSD, CID, IID, SED) against XPath rules and to check the syntax of those

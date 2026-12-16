@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 BearingPoint GmbH
+#
+# SPDX-License-Identifier: Apache-2.0
+
 FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0-2026-11-29
 WORKDIR /work/
 RUN chown 1001 /work \

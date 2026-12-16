@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 BearingPoint GmbH
+//
+// SPDX-License-Identifier: Apache-2.0
+
 package org.lfenergy.compas.validation.xpath;
 
 import net.sf.saxon.s9api.Processor;

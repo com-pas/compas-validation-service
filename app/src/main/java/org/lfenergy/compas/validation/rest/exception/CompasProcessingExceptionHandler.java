@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 BearingPoint GmbH
+//
+// SPDX-License-Identifier: Apache-2.0
+
 package org.lfenergy.compas.validation.rest.exception;
 
 import jakarta.ws.rs.core.Response;

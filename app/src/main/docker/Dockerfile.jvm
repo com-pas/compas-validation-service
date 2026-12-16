@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 BearingPoint GmbH
+#
+# SPDX-License-Identifier: Apache-2.0
+
 FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-5.1795165358
 
 ENV LANGUAGE='en_US:en'

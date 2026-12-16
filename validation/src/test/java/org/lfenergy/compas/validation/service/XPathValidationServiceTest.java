@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 BearingPoint GmbH
+//
+// SPDX-License-Identifier: Apache-2.0
+
 package org.lfenergy.compas.validation.service;
 
 import io.quarkus.test.junit.QuarkusTest;
