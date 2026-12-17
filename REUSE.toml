@@ -6,6 +6,12 @@ SPDX-FileCopyrightText = "The Apache Software Foundation"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["app/src/test/resources/scl/**", "app/src/test/resources/xpath/**"]
+path = [
+    ".release-please-manifest.json",
+    "release-please-config.json",
+    "app/src/test/resources/scl/**",
+    "app/src/test/resources/xpath/**",
+    "api/src/main/resources/templates/formParams.mustache",
+]
 SPDX-FileCopyrightText = "2026 BearingPoint GmbH"
 SPDX-License-Identifier = "Apache-2.0"
