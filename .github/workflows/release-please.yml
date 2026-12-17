@@ -5,7 +5,7 @@
 on:
   push:
     branches:
-      - main
+      - temp/test-release
 
 name: release-please
 
@@ -24,7 +24,7 @@ jobs:
         id: release
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
-          target-branch: main
+          target-branch: temp/test-release
           token: ${{ secrets.GITHUB_TOKEN }}
 
   release:
@@ -36,7 +36,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: lfenergy/compas-validation-service
+      IMAGE: compasacr.azurecr.io/compas/compas-validation-service
     strategy:
       fail-fast: false
       matrix:
@@ -59,8 +59,9 @@ jobs:
       - name: Login to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+          registry: compasacr.azurecr.io
+          username: ${{ secrets.BP_AZURECR_USERNAME }}
+          password: ${{ secrets.BP_AZURECR_TOKEN }}
 
       - name: Build native docker image with Maven
         run: |
@@ -96,7 +97,7 @@ jobs:
     permissions:
       id-token: write
     env:
-      IMAGE: lfenergy/compas-validation-service
+      IMAGE: compasacr.azurecr.io/compas/compas-validation-service
       TAG: ${{ needs.release_please.outputs.version }}
     steps:
       - name: Download image digests
@@ -112,8 +113,9 @@ jobs:
       - name: Login to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+          registry: compasacr.azurecr.io
+          username: ${{ secrets.BP_AZURECR_USERNAME }}
+          password: ${{ secrets.BP_AZURECR_TOKEN }}
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -125,10 +127,10 @@ jobs:
           ARM64_DIGEST=$(cat linux-arm64.digest)
 
           docker buildx imagetools create \
-            -t "$IMAGE:$TAG" -t "$IMAGE:latest" \
+            -t "$IMAGE:$TAG" \
             "$IMAGE@$AMD64_DIGEST" "$IMAGE@$ARM64_DIGEST"
 
           DIGEST=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{.Manifest.Digest}}')
           cosign sign --recursive --yes "$IMAGE@$DIGEST"
 
-          echo "Published and signed multi-arch manifest as $IMAGE:$TAG and $IMAGE:latest"
+          echo "Published and signed multi-arch manifest as $IMAGE:$TAG"
