@@ -30,7 +30,7 @@ SPDX-License-Identifier: Apache-2.0
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
         <jandex-plugin.version>3.2.0</jandex-plugin.version>
         <openapi-generator-plugin.version>7.28.0</openapi-generator-plugin.version>
-        <saxon.version>12.9</saxon.version>
+        <saxon.version>13.1</saxon.version>
     </properties>
 
 
