@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 [![Build Project](https://github.com/com-pas/compas-validation-service/actions/workflows/build-project.yml/badge.svg)](https://github.com/com-pas/compas-validation-service/actions/workflows/build-project.yml)
-[![REUSE Compliance Check](https://github.com/com-pas/compas-validation-service/actions/workflows/reuse.yml/badge.svg)](https://github.com/com-pas/compas-validation-service/actions/workflows/reuse.yml)
+[![REUSE status](https://api.reuse.software/badge/github.com/com-pas/compas-validation-service)](https://api.reuse.software/info/github.com/com-pas/compas-validation-service)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/5925/badge)](https://www.bestpractices.dev/projects/5925)
 [![Slack](https://raw.githubusercontent.com/com-pas/compas-architecture/master/public/LFEnergy-slack.svg)](http://lfenergy.slack.com/)
 
