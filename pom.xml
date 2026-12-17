@@ -28,7 +28,7 @@ SPDX-License-Identifier: Apache-2.0
         <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
         <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
-        <jandex-plugin.version>3.2.0</jandex-plugin.version>
+        <jandex-plugin.version>3.6.1</jandex-plugin.version>
         <openapi-generator-plugin.version>7.28.0</openapi-generator-plugin.version>
         <saxon.version>12.9</saxon.version>
     </properties>
