@@ -4,6 +4,11 @@ SPDX-FileCopyrightText: 2026 BearingPoint GmbH
 SPDX-License-Identifier: Apache-2.0
 -->
 
+[![Build Project](https://github.com/com-pas/compas-validation-service/actions/workflows/build-project.yml/badge.svg)](https://github.com/com-pas/compas-validation-service/actions/workflows/build-project.yml)
+[![REUSE Compliance Check](https://github.com/com-pas/compas-validation-service/actions/workflows/reuse.yml/badge.svg)](https://github.com/com-pas/compas-validation-service/actions/workflows/reuse.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/5925/badge)](https://www.bestpractices.dev/projects/5925)
+[![Slack](https://raw.githubusercontent.com/com-pas/compas-architecture/master/public/LFEnergy-slack.svg)](http://lfenergy.slack.com/)
+
 # CoMPAS Validation Service
 
 Service to validate SCL XML files (ICD, SCD, SSD, CID, IID, SED) against XPath rules and to check the syntax of those
@@ -70,3 +75,13 @@ environment variables that can be set in the container to configure the validati
 The application uses the following list of roles.
 
 - SCL_VALIDATION: required for all validation endpoints.
+
+## Contributing
+
+See the [CoMPAS Contributing Guide](https://com-pas.github.io/contributing/) for contribution guidelines.
+
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Governance](GOVERNANCE.md)
+- [Support](SUPPORT.md)
+- [Releases](RELEASE.md)
+- [Vulnerability reporting and image verification](SECURITY.md)
