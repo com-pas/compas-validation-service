@@ -92,6 +92,10 @@ dependencies are copied into the `app/target/quarkus-app/lib/` directory. Run it
 java -jar app/target/quarkus-app/quarkus-run.jar
 ```
 
+This runs the `prod` profile, so authentication is enabled. The default JWT settings expect Keycloak on
+`http://localhost:8089`, which can be started with `docker compose up -d keycloak` (see
+[Running with Docker Compose](#running-with-docker-compose)).
+
 To build an _über-jar_, run:
 
 ```bash
@@ -136,3 +140,34 @@ To build an image that contains a native executable (using `app/src/main/docker/
 
 The `native-image` profile builds the native executable inside a container, so GraalVM does not need to be installed
 locally.
+
+## Running with Docker Compose
+
+`docker-compose.yml` starts a CoMPAS Keycloak on `http://localhost:8089/auth` and, depending on the selected
+profile, the application on the JVM (`jvm`) or as a native executable (`native`). Both application services listen on
+port `8080`, so only one profile can be active at a time.
+
+The images are built from the existing build output, so package the application first. For the JVM profile, run:
+
+```bash
+./mvnw package -DskipTests
+docker compose --profile jvm up -d --build
+```
+
+To use the native profile, run:
+
+```bash
+./mvnw package -DskipTests -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true
+docker compose --profile native up -d --build
+```
+
+Without a profile only Keycloak is started, for example to run the application locally with authentication enabled.
+Stop everything with the same profile, for example `docker compose --profile jvm down`.
+
+A token for the test user `scl-data-editor` can be obtained with:
+
+```bash
+curl -X POST "http://localhost:8089/auth/realms/compas/protocol/openid-connect/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=validation-service&username=scl-data-editor&password=editor&grant_type=password"
+```
